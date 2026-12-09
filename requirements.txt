@@ -1,0 +1,2 @@
+# The planner uses only the Python standard library; the screens/service need Flask.
+flask>=3.0

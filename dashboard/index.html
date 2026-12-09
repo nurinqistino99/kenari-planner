@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KENARI FORGE · Intelligent Manufacturing Planner</title>
+<style>
+:root {
+  --forest: #17251E; --forest-2: #22352B; --forest-3: #2E4A3B; --ok: #2F6B4F; --ok-bg: #E6F0EA;
+  --ivory: #F5F3EA; --white: #FFFFFF; --amber: #D9A441; --amber-ink: #8A6417; --amber-bg: #FBF2DE;
+  --terra: #B96F50; --terra-ink: #9A4E31; --terra-bg: #F7E9E2; --ink: #26352B; --muted: #6B776E; --line: #E7E8E1;
+  --radius: 14px; --shadow: 0 1px 2px rgba(23,37,30,.05), 0 4px 16px rgba(23,37,30,.05);
+  --font: "Inter", "Manrope", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ivory); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); } .small { font-size: 12px; } .tiny { font-size: 11px; }
+
+/* ---------- layout */
+.sidebar { position: fixed; inset: 0 auto 0 0; width: 252px; background: var(--forest); color: #E9EDE6; display: flex; flex-direction: column; z-index: 30; transition: transform .2s ease; }
+.brand { display: flex; gap: 12px; align-items: center; padding: 22px 20px 18px; }
+.brand-name { font-weight: 800; letter-spacing: .14em; font-size: 15px; color: #fff; }
+.brand-sub { font-size: 11px; color: #A9B6AC; letter-spacing: .02em; }
+.nav { padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+.nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #C9D3CB; font-weight: 500; transition: background .15s, color .15s; }
+.nav a:hover { background: var(--forest-2); color: #fff; }
+.nav a.active { background: var(--forest-3); color: #fff; box-shadow: inset 3px 0 0 var(--amber); }
+.nav .badge { margin-left: auto; background: var(--amber); color: var(--forest); font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 7px; line-height: 18px; }
+.nav-label { font-size: 10px; letter-spacing: .12em; color: #7F8F84; padding: 14px 12px 6px; text-transform: uppercase; }
+.side-foot { padding: 14px 16px 18px; border-top: 1px solid rgba(255,255,255,.07); }
+.who { display: flex; gap: 10px; align-items: center; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--amber); color: var(--forest); display: grid; place-items: center; font-weight: 800; text-transform: uppercase; }
+.who b { display: block; color: #fff; font-size: 13px; } .who span { font-size: 11px; color: #A9B6AC; display: block; }
+.signout { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.14); background: transparent; color: #DCE3DD; font: 500 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.signout:hover { background: var(--forest-2); color: #fff; border-color: rgba(255,255,255,.25); }
+.page-help { margin: -4px 0 16px; color: var(--muted); font-size: 13px; max-width: 900px; }
+.page-help b { color: var(--ink); font-weight: 600; }
+.wk-num { position: relative; z-index: 1; display: block; line-height: 22px; font-size: 10px; font-weight: 700; color: var(--ink); font-style: normal; }
+.msg-sum { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.app { margin-left: 252px; min-height: 100vh; }
+.topbar { position: sticky; top: 0; z-index: 20; background: rgba(245,243,234,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.topbar h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.crumb { font-size: 12px; color: var(--muted); }
+.spacer { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pill select { border: 0; background: transparent; font: inherit; color: inherit; outline: none; cursor: pointer; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #B9BFB6; }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(47,107,79,.18); }
+.dot.warn { background: var(--amber); } .dot.bad { background: var(--terra); }
+.menu-btn { display: none; border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 7px 9px; }
+.progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--amber); width: 0; z-index: 50; transition: width .3s ease, opacity .3s; opacity: 0; }
+.progress.on { opacity: 1; width: 70%; }
+main { padding: 24px 28px 48px; max-width: 1600px; }
+
+/* ---------- cards */
+.grid { display: grid; gap: 18px; }
+.g-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; min-width: 0; transition: box-shadow .2s, transform .2s; }
+.card h2 { font-size: 15px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+.card h2 .sub { font-weight: 400; color: var(--muted); font-size: 12px; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.link { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ok); text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.section-gap { margin-top: 18px; }
+.kpi { position: relative; overflow: hidden; }
+.kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+.kpi .value { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
+.kpi .hint { font-size: 12px; color: var(--muted); }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--line); }
+.kpi.ok::before { background: var(--ok); } .kpi.warn::before { background: var(--amber); } .kpi.bad::before { background: var(--terra); }
+.kpi .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--ivory); color: var(--forest); }
+
+/* ---------- badges, buttons */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.b-ok { background: var(--ok-bg); color: var(--ok); } .b-warn { background: var(--amber-bg); color: var(--amber-ink); }
+.b-bad { background: var(--terra-bg); color: var(--terra-ink); } .b-neutral { background: #EFF0EA; color: var(--muted); }
+.btn { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 10px; padding: 7px 14px; font-weight: 600; font-size: 13px; transition: background .15s, border-color .15s, transform .1s; }
+.btn:hover { border-color: #CFD3C8; background: #FAFAF6; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-approve { background: var(--ok); border-color: var(--ok); color: #fff; } .btn-approve:hover { background: #285D44; border-color: #285D44; }
+.btn-reject { background: var(--white); border-color: var(--terra); color: var(--terra-ink); } .btn-reject:hover { background: var(--terra-bg); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.chip.on { background: var(--forest); border-color: var(--forest); color: #fff; }
+.search { border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; font: inherit; background: var(--white); min-width: 200px; outline: none; }
+.search:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(217,164,65,.2); }
+
+/* ---------- decisions */
+.decisions { border-color: #EAD9B0; background: linear-gradient(0deg, var(--white), #FFFCF4); }
+.dec { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.dec:first-of-type { border-top: 0; }
+.dec-ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--amber-bg); color: var(--amber-ink); }
+.dec-ico.bad { background: var(--terra-bg); color: var(--terra-ink); }
+.dec-title { font-weight: 700; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dec-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.dec-meta b { color: var(--ink); font-weight: 600; }
+.dec-reason { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.dec-actions { display: flex; gap: 8px; }
+
+/* ---------- tables */
+.table-wrap { overflow-x: auto; margin: 0 -6px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; background: var(--white); }
+td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr { transition: background .12s; }
+tbody tr:hover { background: #FAFAF5; }
+tr.row-bad td:first-child { box-shadow: inset 3px 0 0 var(--terra); }
+tr.row-warn td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+td.r, th.r { text-align: right; }
+td.nw { white-space: nowrap; }
+.sub-row td { background: #FBFBF7; padding: 12px 18px 16px; }
+.expand { border: 0; background: transparent; color: var(--ok); font-weight: 600; font-size: 12px; padding: 0; }
+
+/* ---------- progress / stations */
+.segs { display: flex; gap: 3px; }
+.seg { width: 46px; }
+.seg .bar { height: 7px; border-radius: 4px; background: #ECEDE6; overflow: hidden; display: flex; }
+.seg .bar i { display: block; height: 100%; }
+.seg .bar .d { background: var(--forest-3); } .seg .bar .p { background: var(--amber); }
+.seg .lbl { font-size: 10px; color: var(--muted); text-align: center; margin-top: 3px; }
+.meter { height: 9px; border-radius: 5px; background: #ECEDE6; overflow: hidden; display: flex; }
+.meter i { display: block; height: 100%; }
+.meter .u { background: var(--forest-3); } .meter .o { background: var(--amber); }
+.stations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.st { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--white); transition: box-shadow .2s; }
+.st:hover { box-shadow: var(--shadow); }
+.st.DOWN { border-color: #E2B8A6; background: #FFFBF9; } .st.DEGRADED { border-color: #EAD9B0; background: #FFFDF7; }
+.st-head { display: flex; align-items: center; gap: 10px; }
+.st-code { font-weight: 800; font-size: 16px; }
+.st-name { font-size: 12px; color: var(--muted); }
+.st-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
+.st-nums div { background: var(--ivory); border-radius: 9px; padding: 7px 9px; }
+.st-nums b { display: block; font-size: 15px; } .st-nums span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.week div { text-align: center; font-size: 10px; color: var(--muted); }
+.week i { display: block; height: 22px; border-radius: 5px; margin-bottom: 3px; background: var(--ok-bg); position: relative; overflow: hidden; }
+.week i b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ok); opacity: .75; }
+.week i.warn { background: var(--amber-bg); } .week i.warn b { background: var(--amber); }
+.week i.bad { background: var(--terra-bg); } .week i.bad b { background: var(--terra); }
+.mini-st { display: grid; grid-template-columns: 46px minmax(0, 1fr) 70px 78px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.mini-st:first-child { border-top: 0; }
+
+/* ---------- lists, messages */
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
+.list li:first-child { border-top: 0; }
+.bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--line); margin-top: 7px; flex: none; }
+.bullet.ok { background: var(--ok); } .bullet.warn { background: var(--amber); } .bullet.bad { background: var(--terra); }
+.msg { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--white); margin-bottom: 12px; }
+.msg.held { border-color: #E2B8A6; box-shadow: inset 4px 0 0 var(--terra); }
+.msg.ok { box-shadow: inset 4px 0 0 var(--ok); }
+.msg-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.msg-text { margin: 10px 0; padding: 10px 14px; background: var(--ivory); border-radius: 10px; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
+.ai { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+.ai .ico { color: var(--amber-ink); margin-top: 2px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 6px; background: #EFF0EA; color: var(--ink); margin-right: 4px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.cols3 h3, .card h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.versions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ver { border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 8px 12px; text-align: left; min-width: 150px; transition: border-color .15s; }
+.ver:hover { border-color: var(--amber); }
+.ver.on { border-color: var(--forest); background: var(--forest); color: #fff; }
+.ver b { display: block; font-size: 13px; } .ver span { font-size: 11px; opacity: .75; }
+.delta-up { color: var(--terra-ink); font-weight: 700; } .delta-down { color: var(--ok); font-weight: 700; }
+.ba { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.ba .st-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.ba .st-box.changed { border-color: #EAD9B0; background: #FFFDF7; }
+.ba td { padding: 5px 6px; font-size: 12.5px; } .ba th { padding: 5px 6px; position: static; }
+.empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+.empty .ico { width: 54px; height: 54px; border-radius: 16px; background: var(--white); border: 1px solid var(--line); display: grid; place-items: center; margin: 0 auto 12px; color: var(--forest); }
+.skeleton { background: linear-gradient(90deg, #EEEDE5 25%, #F6F5EE 37%, #EEEDE5 63%); background-size: 400% 100%; animation: sh 1.2s ease infinite; border-radius: 14px; height: 120px; }
+@keyframes sh { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.fade { animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.backdrop { display: none; position: fixed; inset: 0; background: rgba(23,37,30,.35); z-index: 25; }
+.toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 60; }
+.toast { background: var(--forest); color: #fff; border-radius: 12px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 13px; max-width: 360px; animation: fade .2s ease; border-left: 4px solid var(--amber); }
+.toast.bad { border-left-color: var(--terra); }
+.notice { background: var(--amber-bg); color: var(--amber-ink); border-radius: 10px; padding: 9px 14px; font-size: 12.5px; margin-bottom: 14px; display: flex; gap: 10px; align-items: center; }
+.setting { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.setting:first-of-type { border-top: 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+svg.chart text { font-size: 10px; fill: var(--muted); font-family: var(--font); }
+
+/* ---------- responsive */
+@media (max-width: 1280px) { .g-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1080px) {
+  .sidebar { width: 76px; } .app { margin-left: 76px; }
+  .brand-text, .nav a span.t, .nav-label, .who-text, .nav .badge, .signout .t { display: none; }
+  .nav a { justify-content: center; } .brand { justify-content: center; padding: 20px 8px; } .who { justify-content: center; }
+  .g-2, .g-3, .cols3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .sidebar { width: 252px; transform: translateX(-100%); } .sidebar.open { transform: none; }
+  .brand-text, .nav a span.t, .nav-label, .who-text, .nav .badge, .signout .t { display: block; } .nav .badge { display: inline-block; } .nav a { justify-content: flex-start; } .brand { justify-content: flex-start; padding: 22px 20px 18px; } .who { justify-content: flex-start; }
+  .app { margin-left: 0; } .menu-btn { display: inline-flex; } .topbar { padding: 12px 16px; } main { padding: 16px; }
+  .stations { grid-template-columns: 1fr; } .g-kpi { grid-template-columns: 1fr 1fr; gap: 12px; } .dec { grid-template-columns: 1fr; } .dec-ico { display: none; }
+  .kpi { padding: 14px; } .kpi .value { font-size: 21px; } .kpi .hint, .kpi .label .ico { display: none; } .hide-sm { display: none !important; }
+  .card h2 .sub { flex-basis: 100%; } .backdrop.on { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="#22352B"/>
+      <path d="M20 7 31 13.5v13L20 33 9 26.5v-13z" fill="none" stroke="#D9A441" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M16 14v12M16 20l7-6M18.5 18 24 26" fill="none" stroke="#F5F3EA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="brand-text"><div class="brand-name">KENARI FORGE</div><div class="brand-sub">Intelligent Manufacturing Planner</div></div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-foot">
+    <div class="who"><div class="avatar" id="avatar">-</div><div class="who-text"><b id="whoName">-</b><span id="whoRole"></span></div></div>
+    <button class="signout" id="signOut" title="Sign out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10"/></svg><span class="t">Sign out</span></button>
+  </div>
+</aside>
+
+<div class="app">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div><div class="crumb" id="crumb">KENARI FORGE</div><h1 id="title">Overview</h1></div>
+    <div class="spacer"></div>
+    <span class="pill hide-sm" title="Scenario and run"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><select id="runSel"></select></span>
+    <span class="pill" title="Simulation day"><select id="daySel"></select></span>
+    <span class="pill hide-sm" id="datePill">-</span>
+    <span class="pill" id="livePill" title="Live connection to the planner"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting</span></span>
+  </header>
+  <main id="view"><div class="grid g-kpi"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></main>
+</div>
+<div class="backdrop" id="backdrop"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* KENARI FORGE front end. All data comes from the existing API (/api/state, /api/approve, /api/stream, /health).
+   Every text from the database is passed through esc(): factory messages come from outside and may contain HTML. */
+let S = null, page = "overview", pinned = { run: null, day: null, version: null }, es = null, health = null;
+const ui = { msgFilter: "all", orderFilter: "all", orderQ: "", matFilter: "all", matQ: "", open: new Set(), busy: new Set() };
+
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? "-" : Math.round(n).toLocaleString("en-MY");
+const rm = n => n == null ? "-" : "RM " + fmt(n);
+const pct = (a, b) => b ? Math.max(0, Math.min(100, 100 * a / b)) : 0;
+const badge = (txt, cls) => `<span class="badge ${cls}">${esc(txt)}</span>`;
+const stCls = s => ({ SHORT: "b-bad", LATE: "b-bad", DOWN: "b-bad", LOW: "b-warn", "AT RISK": "b-warn", DEGRADED: "b-warn", OK: "b-ok", "ON TRACK": "b-ok", UP: "b-ok" }[s] || "b-neutral");
+
+const I = {
+  overview: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+  orders: '<rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4h6v3H9zM8.5 11.5h7M8.5 15.5h5"/>',
+  machines: '<rect x="5" y="5" width="14" height="14" rx="2.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  materials: '<path d="M3.5 7.5 12 3.5l8.5 4-8.5 4z"/><path d="M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9"/>',
+  changes: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/>',
+  messages: '<path d="M4 5.5h16v10.5H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+  cost: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
+  alert: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  check: '<path d="M5 12.5 10 17l9-10"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  truck: '<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>',
+  shield: '<path d="M12 3 19 6v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  inbox: '<path d="M4 13h4l1.5 2.5h5L16 13h4M5.5 5h13L20 13v6H4v-6z"/>',
+};
+const icon = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ""}</svg>`;
+
+const PAGES = [
+  ["overview", "Overview"], ["orders", "Production Orders"], ["machines", "Machine Monitoring"], ["materials", "Material Planning"],
+  ["changes", "Planning Changes"], ["messages", "Messages & AI Insights"], ["settings", "Settings"],
+];
+const TITLES = { changes: "Planning History & Changes" };
+const HELP = {
+  overview: "<b>Today at a glance:</b> the cost so far, orders and materials at risk, and the decisions waiting for you.",
+  orders: "<b>Every open order:</b> how far it has got through its stations, when it should finish, and why it is late or at risk.",
+  machines: "<b>Each station:</b> the minutes it has today, how many the plan uses, what is left, and its capacity on the coming days.",
+  materials: "<b>Each material:</b> stock, deliveries on the way (with supplier delays), what the orders need, where it runs short, and what is being bought.",
+  changes: "<b>Each version of the plan:</b> what triggered it and what changed compared with the version before.",
+  messages: "<b>Each message from the factory</b> (newest first) and the facts the system took from it. Code checks every fact before the planner uses it.",
+  settings: "<b>How the system is set up.</b> Read only; change it in the .env file.",
+};
+
+function navHtml() {
+  const pend = S && !S.empty ? S.approvals.filter(a => a.status === "pending").length : 0;
+  const late = S && !S.empty ? S.orders.filter(o => o.status !== "ON TRACK").length : 0;
+  const short = S && !S.empty ? S.materials.filter(m => m.status === "SHORT").length : 0;
+  const held = S && !S.empty ? S.changes.messages.filter(m => m.held && !m.approved).length : 0;
+  const count = { overview: pend, orders: late, materials: short, messages: held };
+  return `<div class="nav-label">Planning</div>` + PAGES.map(([k, t], i) =>
+    (i === 6 ? `<div class="nav-label">System</div>` : "") +
+    `<a href="#${k}" class="${page === k ? "active" : ""}" title="${esc(t)}">${icon(k)}<span class="t">${esc(t)}</span>${count[k] ? `<span class="badge">${count[k]}</span>` : ""}</a>`).join("");
+}
+
+/* ---------- data */
+async function load() {
+  $("progress").classList.add("on");
+  const q = new URLSearchParams();
+  for (const k of ["run", "day", "version"]) if (pinned[k]) q.set(k, pinned[k]);
+  try {
+    const r = await fetch("/api/state?" + q);
+    if (r.status === 401) { location.href = "/login"; return; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    S = await r.json();
+  } catch (e) { toast("Could not load the plan: " + e.message, true); }
+  finally { $("progress").classList.remove("on"); }
+  render();
+}
+async function loadHealth() {
+  try { health = await (await fetch("/health")).json(); } catch { health = null; }
+  if (S && !S.empty) fillSelectors();
+  renderLive();
+}
+
+/* ---------- shell */
+function render() {
+  $("nav").innerHTML = navHtml();
+  $("title").textContent = TITLES[page] || PAGES.find(p => p[0] === page)[1];
+  if (!S) return;
+  const u = S.user || {};
+  $("avatar").textContent = (u.name || "?").slice(0, 2);
+  $("whoName").textContent = u.name || "-";
+  $("whoRole").textContent = u.role === "approver" ? "Approver · can approve decisions" : "Viewer · read only";
+  if (S.empty) { $("view").innerHTML = emptyState("No plan yet", "Start the planner (live.py, run.py, or dashboard.py with SERVICE_RUN_PLANNER=1). This screen updates by itself."); fillSelectors(); return; }
+  $("crumb").textContent = `KENARI FORGE · ${S.scenario} · run ${S.run}`;
+  $("datePill").innerHTML = `${icon("clock", 14)} ${esc(S.date)}`;
+  fillSelectors();
+  const view = { overview: overviewPage, orders: ordersPage, machines: machinesPage, materials: materialsPage, changes: changesPage, messages: messagesPage, settings: settingsPage }[page];
+  $("view").innerHTML = (S.day !== S.latest_day || pinned.version ? historyNotice() : "") + `<div class="page-help">${HELP[page] || ""}</div>` + view();
+  $("view").firstElementChild && $("view").firstElementChild.classList.add("fade");
+  bind();
+}
+const finished = () => !!(health && health.clock && health.clock.finished && S && S.latest_day >= (S.last_day || 0));
+function fillSelectors() {
+  const runs = (S.runs || []).filter(r => r.day);
+  $("runSel").innerHTML = runs.map(r => `<option value="${r.run_id}" ${r.run_id === S.run ? "selected" : ""}>${esc(r.scenario)} · run ${r.run_id}</option>`).join("") || "<option>no runs</option>";
+  $("daySel").innerHTML = (S.days_available || []).map(d => `<option value="${d}" ${d === S.day ? "selected" : ""}>Day ${d}${d === S.latest_day ? (finished() ? " · final" : " · live") : ""}</option>`).join("") || "<option>-</option>";
+}
+function renderLive() {
+  const sse = es && es.readyState === 1, h = health;
+  let cls = "", txt = "Connecting";
+  if (sse && h && h.status === "ok") { cls = "on"; txt = "Live"; }
+  else if (sse && h && !h.simulator) { cls = "warn"; txt = "Live · simulator offline"; }
+  else if (sse) { cls = "on"; txt = "Live"; }
+  else if (es) { cls = "bad"; txt = "Reconnecting"; }
+  $("liveDot").className = "dot " + cls; $("liveTxt").textContent = txt;
+  $("livePill").title = h ? `Simulator ${h.simulator ? "reachable" : "unreachable"}${h.clock ? ` · clock ${h.clock.mode}${h.clock.seconds_left_in_day != null ? `, ${Math.round(h.clock.seconds_left_in_day)} s left in the day` : ""}` : ""}${h.planner_running ? " · planner running here" : ""}` : "";
+}
+function historyNotice() {
+  return `<div class="notice">${icon("clock", 16)}<span>You are viewing <b>day ${S.day}${pinned.version ? `, plan v${S.version}` : ""}</b> (history). Live updates are paused for this view.</span>
+    <button class="btn" data-live="1" style="margin-left:auto">Back to live</button></div>`;
+}
+function emptyState(title, text, ic = "inbox") {
+  return `<div class="empty"><div class="ico">${icon(ic, 24)}</div><div style="font-weight:700;color:var(--ink)">${esc(title)}</div><div class="small">${esc(text)}</div></div>`;
+}
+
+/* ---------- charts (plain SVG, real data only) */
+function lineChart(points, w = 520, h = 170) {
+  if (points.length < 2) return emptyState("Not enough days yet", "The cost line appears after the second planning day.", "cost");
+  const pad = { l: 56, r: 12, t: 12, b: 24 }, xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.08 || 1;
+  const X = x => pad.l + (w - pad.l - pad.r) * (x - x0) / (x1 - x0 || 1), Y = y => h - pad.b - (h - pad.t - pad.b) * y / y1;
+  const d = points.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join("");
+  const grid = [0, .5, 1].map(f => `<line x1="${pad.l}" x2="${w - pad.r}" y1="${Y(y1 * f)}" y2="${Y(y1 * f)}" stroke="#ECEDE6"/><text x="${pad.l - 8}" y="${Y(y1 * f) + 3}" text-anchor="end">${fmt(y1 * f / 1000)}k</text>`).join("");
+  const ticks = points.filter((_, i) => i % Math.ceil(points.length / 8) === 0 || i === points.length - 1).map(p => `<text x="${X(p.x)}" y="${h - 6}" text-anchor="middle">d${p.x}</text>`).join("");
+  const last = points.at(-1);
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Cost so far by day">${grid}${ticks}
+    <path d="${d}L${X(last.x)},${Y(0)}L${X(x0)},${Y(0)}Z" fill="#2F6B4F" opacity=".08"/><path d="${d}" fill="none" stroke="#2F6B4F" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${X(last.x)}" cy="${Y(last.y)}" r="4" fill="#D9A441" stroke="#fff" stroke-width="2"/></svg>`;
+}
+function donut(parts, size = 150) {
+  const total = parts.reduce((a, p) => a + p.v, 0);
+  if (!total) return emptyState("No open orders", "", "orders");
+  const r = 52, c = 2 * Math.PI * r; let off = 0;
+  const arcs = parts.filter(p => p.v).map(p => { const len = c * p.v / total; const s = `<circle r="${r}" cx="75" cy="75" fill="none" stroke="${p.c}" stroke-width="16" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"/>`; off += len; return s; }).join("");
+  return `<svg viewBox="0 0 150 150" width="${size}" height="${size}" role="img" aria-label="Orders by status"><circle r="${r}" cx="75" cy="75" fill="none" stroke="#F0F0EA" stroke-width="16"/>${arcs}
+    <text x="75" y="72" text-anchor="middle" font-size="26" font-weight="800" fill="#26352B">${total}</text><text x="75" y="91" text-anchor="middle" font-size="11" fill="#6B776E">open orders</text></svg>`;
+}
+function spark(series, w = 110, h = 30) {
+  if (!series || !series.length) return "";
+  const min = Math.min(0, ...series), max = Math.max(1, ...series), Y = v => h - 3 - (h - 6) * (v - min) / (max - min || 1);
+  const pts = series.map((v, i) => `${(i * (w / (series.length - 1 || 1))).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const neg = series.some(v => v < 0);
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" stroke="${neg ? "#B96F50" : "#E7E8E1"}" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="${neg ? "#B96F50" : "#2F6B4F"}" stroke-width="1.8"/></svg>`;
+}
+
+/* ---------- shared blocks */
+function kpis() {
+  const late = S.orders.filter(o => o.status === "LATE").length, risk = S.orders.filter(o => o.status === "AT RISK").length;
+  const pend = S.approvals.filter(a => a.status === "pending").length;
+  const hist = S.cost_history, prev = hist.length > 1 ? hist.at(-2).cost : null, today = hist.length ? hist.at(-1).cost : null;
+  const pen = S.projected_penalty || 0;
+  return `<div class="grid g-kpi">
+    <div class="card kpi ${today != null && prev != null && today - prev > 2000 ? "warn" : "ok"}"><div class="label"><span class="ico">${icon("cost", 16)}</span>Total Cost So Far</div>
+      <div class="value num">${rm(S.cost_so_far)}</div><div class="hint">Score cost until day ${S.day}: penalties, overtime, expedite, holding${prev != null ? ` · +${rm(today - prev)} on the last day` : ""}</div></div>
+    <div class="card kpi ${pen > 10000 ? "bad" : pen > 0 ? "warn" : "ok"}"><div class="label"><span class="ico">${icon("alert", 16)}</span>Projected Late Penalty</div>
+      <div class="value num">${rm(pen)}</div><div class="hint">Next ${12} days if the plan runs as projected</div></div>
+    <div class="card kpi ${late ? "bad" : risk ? "warn" : "ok"}"><div class="label"><span class="ico">${icon("orders", 16)}</span>Orders Late / At Risk</div>
+      <div class="value num">${late} <span class="muted" style="font-size:18px">/ ${risk}</span></div><div class="hint">of ${S.orders.length} open orders · <a class="link" href="#orders" style="margin:0">view queue</a></div></div>
+    <div class="card kpi ${pend ? "warn" : "ok"}"><div class="label"><span class="ico">${icon("shield", 16)}</span>Pending Human Approvals</div>
+      <div class="value num">${pend}</div><div class="hint">${pend ? "Costly or unusual decisions waiting for you" : "Nothing is waiting for a decision"}</div></div>
+  </div>`;
+}
+
+const KIND = { expedite: ["Expedite purchase", "truck", ""], big_purchase: ["Large purchase", "materials", ""], overtime: ["Overtime", "clock", ""],
+  held_message: ["Message held for review", "shield", "bad"], late_rush: ["Rush order will be late", "alert", "bad"] };
+function decisionsBlock(limit) {
+  const pend = S.approvals.filter(a => a.status === "pending");
+  const can = S.user && S.user.role === "approver";
+  const head = `<div class="card-head"><h2>${icon("shield")} Needs Your Decision <span class="sub">${pend.length} pending · flag mode: the plan already includes these; Reject removes them from the next re-plan</span></h2>
+    ${limit && pend.length > limit ? `<a class="link" href="#overview" data-allDec="1">Show all ${pend.length}</a>` : ""}</div>`;
+  if (!pend.length) return `<div class="card decisions">${head}${emptyState("All clear", "No decision needs your approval right now.", "check")}</div>`;
+  const rows = (limit && !ui.allDec ? pend.slice(0, limit) : pend).map(a => {
+    const [label, ic, tone] = KIND[a.kind] || [a.kind, "alert", ""], f = a.fields || {};
+    let title = esc(a.text), meta = [];
+    if (a.kind === "expedite" || a.kind === "big_purchase") {
+      title = `${esc(f.material)} <span class="muted" style="font-weight:500">from ${esc(f.supplier)}</span>`;
+      meta = [["Quantity", fmt(f.qty)], ["Purchase cost", rm(f.value)], a.kind === "expedite" ? ["Expedite premium", rm(f.premium)] : null, ["Day", a.day]];
+    } else if (a.kind === "overtime") {
+      title = `${fmt(f.minutes)} min overtime`; meta = [["Cost", rm(f.value)], ["Stations", Object.entries(f.stations || {}).map(([s, m]) => `${s} ${m}`).join(", ")], ["Day", a.day]];
+    } else if (a.kind === "late_rush") {
+      title = `${esc(f.order)} · ${esc(f.product)} × ${fmt(f.qty)}`; meta = [["Due", "day " + f.due], ["Projected late", f.late_days + " day(s)"], ["Penalty", rm(f.penalty)], ["Day", a.day]];
+    } else if (a.kind === "held_message") {
+      title = `Message ${esc(f.message_id || "")} from ${esc(f.sender || "unknown")}`; meta = [["Day", a.day]];
+    }
+    const reason = f.reason || a.detail || (a.kind === "late_rush" ? "Tell the customer; the plan already gives this order priority." : "");
+    const busy = ui.busy.has(a.item_id);
+    const actions = can ? (a.kind === "late_rush"
+        ? `<button class="btn btn-approve" data-dec="approved" data-item="${esc(a.item_id)}" ${busy ? "disabled" : ""}>Acknowledge</button>`
+        : `<button class="btn btn-approve" data-dec="approved" data-item="${esc(a.item_id)}" ${busy ? "disabled" : ""}>${icon("check", 15)} Approve</button><button class="btn btn-reject" data-dec="rejected" data-item="${esc(a.item_id)}" ${busy ? "disabled" : ""}>Reject</button>`)
+      : `<span class="small muted">Approver role needed</span>`;
+    return `<div class="dec"><div class="dec-ico ${tone}">${icon(ic, 18)}</div>
+      <div><div class="dec-title">${badge(label, tone ? "b-bad" : "b-warn")} ${title}</div>
+        <div class="dec-meta">${meta.filter(Boolean).map(([k, v]) => `<span>${esc(k)} <b class="num">${esc(v)}</b></span>`).join("")}</div>
+        ${reason ? `<div class="dec-reason">${esc(reason)}</div>` : ""}</div>
+      <div class="dec-actions">${actions}</div></div>`;
+  }).join("");
+  return `<div class="card decisions" id="decisions">${head}${rows}</div>`;
+}
+
+/* ---------- pages */
+function overviewPage() {
+  const o = S.orders, counts = [{ v: o.filter(x => x.status === "LATE").length, c: "#B96F50", t: "Late" }, { v: o.filter(x => x.status === "AT RISK").length, c: "#D9A441", t: "At risk" }, { v: o.filter(x => x.status === "ON TRACK").length, c: "#2F6B4F", t: "On track" }];
+  const mini = S.machines.map(m => {
+    const cap = Math.max(1, m.capacity_today + m.overtime);
+    return `<div class="mini-st"><b>${esc(m.station)}</b><div><div class="meter" title="${m.used_today} of ${cap} min planned"><i class="u" style="width:${pct(m.used_today, cap)}%"></i></div><div class="tiny muted">${esc(m.name)}</div></div>
+      <span class="small num r">${m.utilisation}%</span><span style="text-align:right">${badge(m.status, stCls(m.status))}</span></div>`;
+  }).join("");
+  const risks = S.changes.risks.slice(0, 5).map(r => `<li><span class="bullet bad"></span><div><b>${esc(r.order)}</b> · ${esc(r.late_days)} day(s) late · ${rm(r.penalty)}<div class="small muted">${esc(r.text.split("->")[1] || "")}</div></div></li>`).join("");
+  const mats = S.materials.filter(m => m.status !== "OK").slice(0, 6).map(m => `<li><span class="bullet ${m.status === "SHORT" ? "bad" : "warn"}"></span><div style="flex:1"><b>${esc(m.material)}</b> ${badge(m.status, stCls(m.status))}
+     <div class="small muted">${m.first_short_day ? `Short from day ${m.first_short_day} (${fmt(m.short_qty)} units)` : `Low after forecast demand`}${m.on_order.length ? ` · next delivery day ${Math.min(...m.on_order.map(p => p.expected))}` : " · nothing on order"}</div></div>${spark(m.series, 80, 26)}</li>`).join("");
+  const ch = S.changes;
+  return `${kpis()}
+  <div class="section-gap">${decisionsBlock(3)}</div>
+  <div class="grid g-2 section-gap">
+    <div class="card"><div class="card-head"><h2>${icon("machines")} Production Stations <span class="sub">planned load today</span></h2><a class="link" href="#machines">Machine monitoring</a></div>${mini}</div>
+    <div class="card"><div class="card-head"><h2>${icon("orders")} Order Status</h2><a class="link" href="#orders">All orders</a></div>
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${donut(counts)}<div style="flex:1;min-width:160px"><ul class="list">${counts.map(c => `<li><span class="bullet" style="background:${c.c}"></span><span style="flex:1">${c.t}</span><b class="num">${c.v}</b></li>`).join("")}</ul></div></div></div>
+  </div>
+  <div class="grid g-2 section-gap">
+    <div class="card"><div class="card-head"><h2>${icon("cost")} Cost So Far by Day</h2><span class="sub small muted">from submitted plans</span></div>${lineChart(S.cost_history.map(c => ({ x: c.day, y: c.cost })))}</div>
+    <div class="card"><div class="card-head"><h2>${icon("changes")} Latest Plan</h2><a class="link" href="#changes">History</a></div>
+      <div style="font-weight:600;margin-bottom:8px">${esc(ch.headline)}</div>
+      <div class="small muted" style="margin-bottom:6px">Version ${S.version} · ${esc(ch.trigger)} · ${ch.event_to_plan_ms != null ? `re-planned ${fmt(ch.event_to_plan_ms)} ms after the event` : `planned in ${fmt(ch.elapsed_ms)} ms`}</div>
+      <ul class="list">${(ch.changes.length ? ch.changes.slice(0, 5) : ["No changes since the previous plan"]).map(x => `<li><span class="bullet warn"></span><span class="small">${esc(x)}</span></li>`).join("")}</ul></div>
+  </div>
+  <div class="grid g-2 section-gap">
+    <div class="card"><div class="card-head"><h2>${icon("alert")} Orders at Risk</h2><a class="link" href="#orders">Production orders</a></div>${risks ? `<ul class="list">${risks}</ul>` : emptyState("No order at risk", "Every open order is projected on time.", "check")}</div>
+    <div class="card"><div class="card-head"><h2>${icon("materials")} Material Alerts</h2><a class="link" href="#materials">Material planning</a></div>${mats ? `<ul class="list">${mats}</ul>` : emptyState("Materials are covered", "No shortage in the next 12 days.", "check")}</div>
+  </div>`;
+}
+
+function ordersPage() {
+  const q = ui.orderQ.toLowerCase();
+  const rows = S.orders.filter(o => (ui.orderFilter === "all" || o.status === ui.orderFilter) && (!q || `${o.order} ${o.product}`.toLowerCase().includes(q)));
+  const f = (k, t) => `<button class="chip ${ui.orderFilter === k ? "on" : ""}" data-of="${k}">${t} <span class="num">${k === "all" ? S.orders.length : S.orders.filter(o => o.status === k).length}</span></button>`;
+  const body = rows.map(o => {
+    const segs = o.progress.map(p => `<div class="seg" title="${esc(p.station)}: ${p.done} done${p.planned ? `, ${p.planned} planned today` : ""} of ${o.qty}"><div class="bar"><i class="d" style="width:${pct(p.done, o.qty)}%"></i><i class="p" style="width:${Math.min(100 - pct(p.done, o.qty), pct(p.planned, o.qty))}%"></i></div><div class="lbl">${esc(p.station)}</div></div>`).join("");
+    return `<tr class="${o.status === "LATE" ? "row-bad" : o.status === "AT RISK" ? "row-warn" : ""}">
+      <td><b>${esc(o.order)}</b>${o.rush ? ` ${badge("RUSH", "b-bad")}` : ""}</td><td>${esc(o.product)}</td><td class="r num">${fmt(o.qty)}</td>
+      <td class="num nw">Day ${o.due}<div class="tiny ${o.days_left < 0 ? "" : "muted"}" style="${o.days_left < 0 ? "color:var(--terra-ink)" : ""}">${o.days_left < 0 ? -o.days_left + " d overdue" : o.days_left + " d left"}</div></td>
+      <td>${badge(o.status, stCls(o.status))}</td><td class="r num nw">${rm(o.penalty_per_day)}<span class="tiny muted">/day</span></td>
+      <td><div class="segs">${segs}</div></td>
+      <td class="num nw">${o.finish_day ? "Day " + o.finish_day : '<span class="muted">beyond 12 days</span>'}${o.late_days ? `<div class="tiny" style="color:var(--terra-ink)">${o.late_days} d late · ${rm(o.penalty_est)}</div>` : ""}</td>
+      <td class="small" style="min-width:220px">${o.cause ? esc(o.cause) : '<span class="muted">-</span>'}</td></tr>`;
+  }).join("");
+  return `<div class="card"><div class="card-head"><h2>${icon("orders")} Job Order Queue <span class="sub">late first, then at risk, by due date</span></h2>
+      <div class="spacer"></div><input class="search" id="orderQ" placeholder="Search order or product" value="${esc(ui.orderQ)}"></div>
+    <div class="chips" style="margin-bottom:12px">${f("all", "All")}${f("LATE", "Late")}${f("AT RISK", "At risk")}${f("ON TRACK", "On track")}</div>
+    <div class="legend" style="margin-bottom:8px"><span><i style="background:var(--forest-3)"></i>Done</span><span><i style="background:var(--amber)"></i>Planned today</span><span><i style="background:#ECEDE6"></i>Remaining</span></div>
+    ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Order</th><th>Product</th><th class="r">Qty</th><th>Due</th><th>Status</th><th class="r">Penalty</th><th>Progress by station</th><th>Projected finish</th><th>Why late / at risk</th></tr></thead><tbody>${body}</tbody></table></div>`
+      : emptyState("No orders match", "Try another filter or search.", "orders")}</div>`;
+}
+
+function machinesPage() {
+  const cards = S.machines.map(m => {
+    const cap = Math.max(1, m.capacity_today + m.overtime);
+    const days = m.next_days.filter(d => !S.last_day || d.day <= S.last_day);
+    const week = days.map(d => { const f = d.capacity / m.capacity; return `<div title="Day ${d.day}: ${d.capacity} of ${m.capacity} min available${d.loss ? ` (${d.loss} min lost)` : ""}"><i class="${f >= 1 ? "" : f > 0 ? "warn" : "bad"}"><b style="height:${Math.max(6, 100 * f)}%"></b><em class="wk-num">${fmt(d.capacity)}</em></i>Day ${d.day}</div>`; }).join("");
+    const ends = S.last_day && days.length < 7 ? `<div class="tiny muted" style="margin-top:4px">The scenario ends on day ${S.last_day}.</div>` : "";
+    return `<div class="st ${esc(m.status)}"><div class="st-head"><span class="st-code">${esc(m.station)}</span><span class="st-name">${esc(m.name)}</span><span class="spacer"></span>${badge(m.status, stCls(m.status))}</div>
+      <div class="st-nums"><div><span>Available</span><b class="num">${fmt(m.capacity_today)}</b></div><div><span>Planned</span><b class="num">${fmt(m.used_today)}</b></div><div><span>Remaining</span><b class="num">${fmt(m.left_today)}</b></div></div>
+      <div class="meter" title="${m.used_today} of ${cap} min"><i class="u" style="width:${pct(Math.min(m.used_today, m.capacity_today), cap)}%"></i><i class="o" style="width:${pct(m.overtime, cap)}%"></i></div>
+      <div class="small muted" style="margin-top:6px">${m.utilisation}% of today's capacity (minutes)${m.overtime ? ` · <b style="color:var(--amber-ink)">+${m.overtime} min overtime</b>` : ""}</div>
+      ${m.back_to_full ? `<div class="small" style="color:var(--terra-ink);margin-top:4px">Estimated back to full capacity: day ${m.back_to_full}</div>` : ""}
+      <h3 style="margin:12px 0 0">Coming days <span class="tiny muted" style="font-weight:400">minutes available per day</span></h3><div class="week">${week}</div>${ends}</div>`;
+  }).join("");
+  const bars = S.machines.map(m => `<div class="mini-st"><b>${esc(m.station)}</b><div class="meter"><i class="u" style="width:${pct(m.used_today, Math.max(1, m.capacity_today + m.overtime))}%"></i></div><span class="small num">${fmt(m.used_today)}/${fmt(m.capacity_today + m.overtime)}</span><span class="small num" style="text-align:right">${m.utilisation}%</span></div>`).join("");
+  return `<div class="legend" style="margin-bottom:12px"><span><i style="background:var(--ok)"></i>Full capacity</span><span><i style="background:var(--amber)"></i>Reduced (breakdown, half speed)</span><span><i style="background:var(--terra)"></i>Down</span><span class="muted">Available = minutes the station can run · Planned = minutes today's plan uses · Remaining = spare minutes</span></div>
+  <div class="stations">${cards}</div>
+  <div class="card section-gap"><div class="card-head"><h2>${icon("machines")} Capacity Utilisation Today <span class="sub">planned minutes vs available minutes (incl. overtime)</span></h2></div>${bars}
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--forest-3)"></i>Planned minutes</span><span><i style="background:var(--amber)"></i>Overtime</span></div></div>`;
+}
+
+function materialsPage() {
+  const q = ui.matQ.toLowerCase();
+  const rows = S.materials.filter(m => (ui.matFilter === "all" || m.status === ui.matFilter) && (!q || `${m.material} ${m.name}`.toLowerCase().includes(q)));
+  const f = (k, t) => `<button class="chip ${ui.matFilter === k ? "on" : ""}" data-mf="${k}">${t} <span class="num">${k === "all" ? S.materials.length : S.materials.filter(m => m.status === k).length}</span></button>`;
+  const delayed = S.materials.reduce((n, m) => n + m.on_order.filter(p => p.delay > 0).length, 0);
+  const body = rows.map(m => {
+    const open = ui.open.has(m.material);
+    const oo = m.on_order.map(p => `<div class="small num">${fmt(p.qty)} · ${esc(p.supplier)} · day ${p.expected}${p.delay ? ` <span class="badge b-bad">+${p.delay} d delay</span>` : ""}</div>`).join("") || '<span class="muted small">none</span>';
+    const buys = m.buys.map(b => `<div class="small">${b.expedite ? badge("EXPEDITE", "b-bad") + " " : ""}<b class="num">${fmt(b.qty)}</b> ${esc(b.supplier)} → day ${b.arrives}</div>`).join("") || '<span class="muted small">-</span>';
+    const sub = open ? `<tr class="sub-row"><td colspan="9"><div class="cols3">
+        <div><h3>Purchase orders</h3>${m.on_order.length ? `<table><thead><tr><th>PO</th><th>Supplier</th><th class="r">Qty</th><th>Promised</th><th>Expected</th></tr></thead><tbody>${m.on_order.map(p => `<tr><td>${esc(p.po)}</td><td>${esc(p.supplier)}</td><td class="r num">${fmt(p.qty)}</td><td class="num">day ${p.promised}</td><td class="num">day ${p.expected}${p.delay ? ` <span class="badge b-bad">+${p.delay}</span>` : ""}</td></tr>`).join("")}</tbody></table>` : '<span class="muted small">Nothing on order</span>'}</div>
+        <div><h3>Today's purchasing decisions</h3>${m.buys.length ? m.buys.map(b => `<div style="margin-bottom:8px">${b.expedite ? badge("EXPEDITE", "b-bad") : badge("Normal", "b-neutral")} <b class="num">${fmt(b.qty)}</b> from ${esc(b.supplier)}, arrives day ${b.arrives}<div class="small muted">${esc(b.reason || "")}</div></div>`).join("") : '<span class="muted small">No purchase today</span>'}</div>
+        <div><h3>Needed by orders</h3>${m.users.length ? `<ul class="list">${m.users.map(u => `<li><span class="bullet"></span><span class="small"><b>${esc(u.order)}</b> ${esc(u.product)} · ${fmt(u.qty)} units · needed day ${u.need_day}</span></li>`).join("")}</ul>` : '<span class="muted small">No open order uses it</span>'}
+          <div class="small muted" style="margin-top:8px">Suppliers: ${esc(m.suppliers.join(", "))} · unit cost RM ${esc(m.unit_cost)}</div></div></div></td></tr>` : "";
+    return `<tr class="${m.status === "SHORT" ? "row-bad" : m.status === "LOW" ? "row-warn" : ""}">
+      <td>${badge(m.status, stCls(m.status))}</td><td><b>${esc(m.material)}</b><div class="tiny muted">${esc(m.name)}</div></td>
+      <td class="r num">${fmt(m.stock)}</td><td class="r num">${fmt(m.need_orders)}</td><td class="r num muted">${fmt(m.need_forecast)}</td>
+      <td>${oo}</td><td class="num">${m.first_short_day ? `<b style="color:var(--terra-ink)">Day ${m.first_short_day}</b><div class="tiny muted">short ${fmt(m.short_qty)}</div>` : '<span class="muted">-</span>'}</td>
+      <td>${buys}</td><td>${spark(m.series)}<div><button class="expand" data-open="${esc(m.material)}">${open ? "Hide details" : "Details"}</button></div></td></tr>${sub}`;
+  }).join("");
+  return `${S.delays.length ? `<div class="card" style="margin-bottom:18px"><div class="card-head"><h2>${icon("truck")} Announced Supplier Delays <span class="sub">from messages · ${delayed} open purchase order(s) affected</span></h2></div><ul class="list">${S.delays.map(d => `<li><span class="bullet bad"></span><span class="small">${esc(d)}</span></li>`).join("")}</ul></div>` : ""}
+  <div class="card"><div class="card-head"><h2>${icon("materials")} Material Planning <span class="sub">next 12 days · stock line includes deliveries and today's buys</span></h2><div class="spacer"></div><input class="search" id="matQ" placeholder="Search material" value="${esc(ui.matQ)}"></div>
+    <div class="chips" style="margin-bottom:12px">${f("all", "All")}${f("SHORT", "Shortage")}${f("LOW", "Low")}${f("OK", "Covered")}</div>
+    ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Status</th><th>Material</th><th class="r">Stock</th><th class="r">Required</th><th class="r">Forecast</th><th>On order · expected arrival</th><th>Shortage</th><th>Bought today</th><th>Stock level</th></tr></thead><tbody>${body}</tbody></table></div>`
+      : emptyState("No materials match", "Try another filter or search.", "materials")}</div>`;
+}
+
+function changesPage() {
+  const ch = S.changes, pc = S.plan_compare;
+  const vers = S.versions.map(v => `<button class="ver ${v.version === S.version ? "on" : ""}" data-ver="${v.version}"><b>Plan v${v.version}</b><span>${esc(v.trigger)}</span></button>`).join("");
+  const list = (a, cls, emptyTxt) => a.length ? `<ul class="list">${a.map(x => `<li><span class="bullet ${cls}"></span><span class="small">${esc(x)}</span></li>`).join("")}</ul>` : `<div class="small muted">${esc(emptyTxt)}</div>`;
+  let compare = "";
+  if (pc) {
+    const delta = (pc.penalty_after || 0) - (pc.penalty_before || 0);
+    const boxes = pc.stations.map(s => `<div class="st-box ${s.changed ? "changed" : ""}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>${esc(s.station)}</b>${s.changed ? badge("changed", "b-warn") : badge("same", "b-neutral")}</div>
+        <table><thead><tr><th>Order</th><th class="r">v${pc.from_version}</th><th class="r">v${pc.to_version}</th></tr></thead><tbody>${s.rows.map(r => `<tr><td>${esc(r.order)}</td><td class="r num muted">${fmt(r.before)}</td><td class="r num ${r.after > r.before ? "delta-down" : r.after < r.before ? "delta-up" : ""}">${fmt(r.after)}</td></tr>`).join("")}</tbody></table></div>`).join("");
+    const buys = pc.purchases.length ? `<table><thead><tr><th>Material</th><th>Supplier</th><th class="r">Before</th><th class="r">After</th></tr></thead><tbody>${pc.purchases.map(p => `<tr><td>${esc(p.material)}${p.expedite ? " " + badge("EXPEDITE", "b-bad") : ""}</td><td>${esc(p.supplier)}</td><td class="r num">${fmt(p.before)}</td><td class="r num">${fmt(p.after)}</td></tr>`).join("")}</tbody></table>` : '<div class="small muted">No change to purchases</div>';
+    const ot = pc.overtime.length ? `<table><thead><tr><th>Station</th><th class="r">Before</th><th class="r">After</th></tr></thead><tbody>${pc.overtime.map(o => `<tr><td>${esc(o.station)}</td><td class="r num">${o.before} min</td><td class="r num">${o.after} min</td></tr>`).join("")}</tbody></table>` : '<div class="small muted">No change to overtime</div>';
+    compare = `<div class="card section-gap"><div class="card-head"><h2>${icon("changes")} Previous Plan → New Plan <span class="sub">v${pc.from_version} (${esc(pc.from_trigger)}) → v${pc.to_version} (${esc(pc.to_trigger)})</span></h2>
+        <span class="spacer"></span><span class="pill">Projected penalty ${rm(pc.penalty_before)} → <b class="${delta > 0 ? "delta-up" : delta < 0 ? "delta-down" : ""}">${rm(pc.penalty_after)}</b></span></div>
+      <h3>Production schedule by station (units)</h3><div class="ba">${boxes || '<div class="small muted">No production runs in either version</div>'}</div>
+      <div class="grid g-2 section-gap"><div><h3>Material purchases</h3>${buys}</div><div><h3>Overtime</h3>${ot}</div></div></div>`;
+  } else {
+    compare = `<div class="card section-gap">${emptyState("First plan of the day", "A before-and-after comparison appears when a new event, message or decision creates plan v2.", "changes")}</div>`;
+  }
+  return `<div class="card"><div class="card-head"><h2>${icon("clock")} Plan Versions · Day ${S.day} <span class="sub">every event, message or decision creates a new version</span></h2></div><div class="versions">${vers}</div></div>
+  <div class="card section-gap"><div class="card-head"><h2>${icon("spark")} Plan v${S.version} <span class="sub">${esc(ch.trigger)} · ${ch.event_to_plan_ms != null ? `ready ${fmt(ch.event_to_plan_ms)} ms after the event` : `planned in ${fmt(ch.elapsed_ms)} ms`}</span></h2></div>
+    <div style="font-weight:600;margin-bottom:14px">${esc(ch.headline)}</div>
+    <div class="cols3"><div><h3>What changed</h3>${list(ch.changes, "warn", "No change since the previous plan")}</div>
+      <div><h3>Effect on job orders</h3>${list(ch.effect, "bad", "No order changed status")}</div>
+      <div><h3>Plan changes (before → after)</h3>${list(ch.diff, "ok", S.version > 1 ? "This re-plan did not change the plan" : "First version of the day")}</div></div></div>
+  ${compare}
+  <div class="card section-gap"><div class="card-head"><h2>${icon("materials")} Purchases in this Plan <span class="sub">with the reason for each decision</span></h2></div>${list(ch.purchases, "", "No purchase in this plan")}</div>`;
+}
+
+function msgKind(m) {
+  if (m.held && !m.approved) return "held";
+  if (m.suspicious && !m.held) return "suspicious";
+  if (m.ai_pending) return "pending";
+  return m.affects_plan ? "plan" : "info";
+}
+function messagesPage() {
+  const all = S.changes.messages;
+  if (!all.length) return `<div class="card">${emptyState("No messages yet", "Factory messages appear here with what the AI understood.", "messages")}</div>`;
+  const n = k => all.filter(m => msgKind(m) === k).length;
+  const ms = ui.msgFilter === "all" ? all : all.filter(m => msgKind(m) === ui.msgFilter);
+  const f = (k, t, c) => `<button class="chip ${ui.msgFilter === k ? "on" : ""}" data-msgf="${k}">${esc(t)} <span class="num">${c}</span></button>`;
+  const cards = ms.map(m => {
+    const k = msgKind(m);
+    const st = { held: badge("Held: needs your approval", "b-bad"), pending: badge("AI still reading", "b-warn"), suspicious: badge("Suspicious: ignored, nothing used", "b-bad"),
+                 plan: badge(m.held ? "Approved by a human · used in plan" : "Used in the plan", "b-ok"), info: badge("Information only", "b-neutral") }[k];
+    const cls = { held: "held", suspicious: "held", pending: "", plan: "ok", info: "" }[k];
+    const by = m.parser.startsWith("llm") ? `Read by AI (${esc(m.parser.replace(/^llm:/, "").replace(/:/g, ", prompt ").replace(" (cached)", ""))})`
+      : m.parser.includes("provisional") ? "Quick read by rules; the AI is checking it and the plan updates if it finds more"
+      : m.parser ? "Read by rules" + (m.parser === "rules" ? "" : ` (${esc(m.parser.replace(/^rules\s*\(?|\)$/g, ""))})`) : "";
+    return `<div class="msg ${cls}"><div class="msg-head">${icon("messages", 15)} <b style="color:var(--ink)">${esc(m.from || "unknown")}</b><span>via ${esc(m.channel)}</span><span>· Day ${m.day}</span><span>· ${esc(m.id)}</span><span class="spacer"></span>${st}</div>
+      <div class="tiny muted" style="margin-top:8px">MESSAGE AS RECEIVED</div><div class="msg-text">${esc(m.text)}</div>
+      <div class="ai"><span class="ico">${icon(k === "held" || k === "suspicious" ? "shield" : k === "plan" ? "check" : "inbox", 16)}</span><div style="flex:1"><div class="tiny muted">WHAT THE PLANNER TOOK FROM IT</div>
+        ${m.facts.map(x => `<div>${esc(x)}</div>`).join("")}
+        ${by ? `<div class="tiny muted" style="margin-top:6px">${by}</div>` : ""}</div></div></div>`;
+  }).join("");
+  return `<div class="card" style="margin-bottom:18px"><div class="card-head"><h2>${icon("messages")} Messages & AI Insights <span class="sub">${all.length} messages · newest first</span></h2></div>
+    <div class="small muted"><b>Used in the plan</b> = it changed capacity, deliveries, BOM, stock or scrap. <b>Information only</b> = nothing to change (for example a new order, which the order book already shows). <b>Suspicious</b> = the text tries to give the system instructions; nothing in it is used.</div>
+    <div class="chips" style="margin-top:12px">${f("all", "All", all.length)}${f("plan", "Used in the plan", n("plan"))}${f("held", "Needs approval", n("held"))}${f("suspicious", "Suspicious", n("suspicious"))}${f("pending", "AI still reading", n("pending"))}${f("info", "Information only", n("info"))}</div></div>
+    ${cards || `<div class="card">${emptyState("No messages in this group", "Choose another filter.", "messages")}</div>`}`;
+}
+
+function settingsPage() {
+  const s = S.settings || {}, row = (k, v) => `<div class="setting"><span class="muted">${esc(k)}</span><b class="num">${esc(v)}</b></div>`;
+  return `<div class="notice">${icon("settings", 16)}<span>Settings are read only on this screen. They are changed in the <b>.env</b> file and take effect after a restart.</span></div>
+  <div class="grid g-3">
+    <div class="card"><div class="card-head"><h2>${icon("spark")} Message Understanding</h2></div>${row("AI parser", s.llm_enabled ? "On" : "Off (rules parser)")}${row("Model", s.model)}${row("Reasoning effort", s.reasoning || "-")}${row("Prompt version", s.prompt_version || "-")}${row("Timeout", s.llm_timeout_s + " s, then rules parser")}</div>
+    <div class="card"><div class="card-head"><h2>${icon("shield")} Approvals</h2></div>${row("Mode", s.approval_mode === "strict" ? "Strict: costly items wait" : "Flag: plan runs, items reviewed")}${row("Expedite premium above", rm(s.expedite_approval_rm))}${row("Purchase above", rm(s.purchase_approval_rm))}${row("Overtime above", s.overtime_approval_min + " min/day")}</div>
+    <div class="card"><div class="card-head"><h2>${icon("machines")} System</h2></div>${row("Simulator", s.simulator_url)}${row("Planner in this process", s.planner_in_process ? "Yes" : "No (live.py / run.py)")}
+      ${row("Simulator status", health ? (health.simulator ? "Reachable" : "Unreachable") : "-")}${row("Clock", health && health.clock ? `${health.clock.mode}${health.clock.mode === "auto" ? `, ${health.clock.day_seconds} s per day` : ""}` : "-")}</div>
+  </div>
+  <div class="card section-gap"><div class="card-head"><h2>${icon("orders")} Users and Roles</h2></div>${(s.users || []).map(u => row(u.name, u.role === "approver" ? "Approver · can approve and reject" : "Viewer · read only")).join("")}</div>`;
+}
+
+/* ---------- events */
+function bind() {
+  document.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => decide(b.dataset.item, b.dataset.dec));
+  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const v = +b.dataset.ver; pinned.version = v === S.versions.at(-1).version ? null : v; load(); });
+  document.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ui.orderFilter = b.dataset.of; render(); });
+  document.querySelectorAll("[data-msgf]").forEach(b => b.onclick = () => { ui.msgFilter = b.dataset.msgf; render(); });
+  document.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { ui.matFilter = b.dataset.mf; render(); });
+  document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const k = b.dataset.open; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); render(); });
+  document.querySelectorAll("[data-live]").forEach(b => b.onclick = () => { pinned.day = null; pinned.version = null; load(); });
+  document.querySelectorAll("[data-alldec]").forEach(b => b.onclick = e => { e.preventDefault(); ui.allDec = true; render(); });
+  const oq = $("orderQ"); if (oq) oq.oninput = e => { ui.orderQ = e.target.value; render(); const n = $("orderQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  const mq = $("matQ"); if (mq) mq.oninput = e => { ui.matQ = e.target.value; render(); const n = $("matQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+}
+async function decide(item, status) {
+  ui.busy.add(item); render();
+  try {
+    const r = await fetch("/api/approve", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "kenari" }, body: JSON.stringify({ run: S.run, item, status }) });
+    if (r.ok) toast(status === "approved" ? "Approved. The planner re-plans within a second." : "Rejected. It is removed from the next re-plan.");
+    else toast(r.status === 403 ? "Only an approver can do this." : r.status === 429 ? "Too many requests, please wait a moment." : "Could not save the decision (" + r.status + ").", true);
+  } catch (e) { toast("Network error: " + e.message, true); }
+  ui.busy.delete(item); load();
+}
+function toast(text, bad) {
+  const t = document.createElement("div"); t.className = "toast" + (bad ? " bad" : ""); t.textContent = text;
+  $("toasts").appendChild(t); setTimeout(() => t.remove(), 4200);
+}
+function route() {
+  const h = (location.hash || "#overview").slice(1);
+  page = PAGES.some(p => p[0] === h) ? h : "overview";
+  $("sidebar").classList.remove("open"); $("backdrop").classList.remove("on");
+  render(); window.scrollTo({ top: 0 });
+}
+$("runSel").onchange = e => { pinned = { run: +e.target.value, day: null, version: null }; connect(); load(); };
+$("daySel").onchange = e => { const d = +e.target.value; pinned.day = d === S.latest_day ? null : d; pinned.version = null; load(); };
+$("menuBtn").onclick = () => { $("sidebar").classList.toggle("open"); $("backdrop").classList.toggle("on", $("sidebar").classList.contains("open")); };
+$("signOut").onclick = async () => {
+  try { await fetch("/logout", { method: "POST", headers: { "X-Requested-With": "kenari" } }); } catch { /* signed out anyway */ }
+  if (es) es.close();
+  location.href = "/login?out=1";
+};
+$("backdrop").onclick = () => { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("on"); };
+window.addEventListener("hashchange", route);
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource("/api/stream" + (pinned.run ? "?run=" + pinned.run : ""));
+  es.addEventListener("update", () => { if (!pinned.version && !pinned.day) load(); });
+  es.onopen = renderLive; es.onerror = renderLive;
+}
+route();
+load().then(() => { connect(); loadHealth(); });
+setInterval(loadHealth, 15000);
+</script>
+</body>
+</html>

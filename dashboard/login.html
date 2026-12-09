@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · KENARI FORGE</title>
+<style>
+:root { --forest: #17251E; --forest-2: #22352B; --ivory: #F5F3EA; --amber: #D9A441; --amber-ink: #8A5F12; --terra: #B96F50; --terra-ink: #8E4B30;
+        --ink: #26352B; --muted: #6B756D; --line: #E7E8E1; --ok: #4F8A63; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--forest);
+       font: 15px/1.5 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); padding: 24px; }
+.card { width: 100%; max-width: 380px; background: var(--ivory); border-radius: 18px; padding: 32px 30px 26px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.brand b { display: block; letter-spacing: .08em; font-size: 15px; color: var(--forest); }
+.brand span { font-size: 12px; color: var(--muted); }
+h1 { font-size: 20px; margin: 0 0 4px; color: var(--forest); }
+p.sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+label { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin: 14px 0 6px; letter-spacing: .02em; }
+input { width: 100%; padding: 11px 12px; border: 1px solid #D6D8CF; border-radius: 10px; background: #fff; font: inherit; color: var(--ink); }
+input:focus { outline: 2px solid var(--amber); outline-offset: 1px; border-color: var(--amber); }
+button { width: 100%; margin-top: 22px; padding: 12px; border: 0; border-radius: 10px; background: var(--forest-2); color: var(--ivory);
+         font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
+button:hover { background: var(--forest); }
+.note { display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+.note.err { display: block; background: #F6E4DC; color: var(--terra-ink); }
+.note.ok { display: block; background: #E3EEE5; color: #2F5E3F; }
+.foot { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="#22352B"/>
+      <path d="M20 7 31 13.5v13L20 33 9 26.5v-13z" fill="none" stroke="#D9A441" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M16 14v12M16 20l7-6M18.5 18 24 26" fill="none" stroke="#F5F3EA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div><b>KENARI FORGE</b><span>Intelligent Manufacturing Planner</span></div>
+  </div>
+  <h1>Sign in</h1>
+  <p class="sub">Use the planner account you were given.</p>
+  <div class="note" id="note" role="status"></div>
+  <form method="post" action="/login" autocomplete="on">
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required autofocus maxlength="64">
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required maxlength="128">
+    <button type="submit">Sign in</button>
+  </form>
+  <div class="foot">Kenari Electronics Sdn Bhd · planning office</div>
+</main>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search), n = document.getElementById("note");
+if (q.get("error") === "slow") { n.className = "note err"; n.textContent = "Too many attempts. Wait a few seconds and try again."; }
+else if (q.has("error")) { n.className = "note err"; n.textContent = "Wrong username or password."; }
+else if (q.has("out")) { n.className = "note ok"; n.textContent = "You have signed out."; }
+</script>
+</body>
+</html>

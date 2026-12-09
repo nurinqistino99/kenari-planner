@@ -1,0 +1,32 @@
+# TEST DAY: the planner only, connected to the simulator you are given. Our own simulator is NOT started,
+# and the planner never resets the scenario.
+#
+#   set TEST_SIM_URL=http://<host given by the lecturer>:8090
+#       (simulator running on this same PC: http://host.docker.internal:8090)
+#   docker compose -f docker-compose.testday.yml up --build -d
+#   docker compose -f docker-compose.testday.yml logs -f planner
+#   http://127.0.0.1:8050
+#
+# A separate volume (planner-testday) keeps the test-day database apart from practice runs.
+
+services:
+  planner:
+    build: .
+    env_file: .env
+    environment:
+      SIM_URL: ${TEST_SIM_URL:?set TEST_SIM_URL to the simulator address you were given}
+      SERVICE_RESET_SCENARIO: ""          # never reset the lecturer's simulator
+      SERVICE_RUN_PLANNER: "1"
+      HISTORY_DIR: /history
+      PLANNER_DB: /data/planner.db
+    volumes:
+      - ${SIM_DIR_HOST:-../factory-sim/factory-sim}/history:/history:ro
+      - planner-testday:/data
+    ports:
+      - "127.0.0.1:8050:8050"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach a simulator on this PC (Linux too)
+    restart: unless-stopped
+
+volumes:
+  planner-testday:

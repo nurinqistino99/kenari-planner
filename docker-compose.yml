@@ -1,0 +1,48 @@
+# Kenari planner + factory simulator.
+#   docker compose up --build            (first time, or after code changes)
+#   http://127.0.0.1:8050                planner screens (login)  /health  /api/metrics
+#   http://127.0.0.1:8090                simulator (for /inject while practising)
+# Settings come from .env (same folder). Useful ones:
+#   SIM_DIR_HOST   where factory-sim is, relative to this folder (default ../factory-sim/factory-sim)
+#   SIM_MODE       auto | manual         DAY_SECONDS   seconds per simulated day in auto mode
+#   SERVICE_RESET_SCENARIO   practice1.json (practice) - leave EMPTY on the test day
+
+services:
+  simulator:
+    build: ${SIM_DIR_HOST:-../factory-sim/factory-sim}
+    environment:
+      SCENARIO: /srv/scenarios/practice1.json
+      ALLOW_RESET: "1"
+      MODE: ${SIM_MODE:-auto}
+      DAY_SECONDS: ${DAY_SECONDS:-60}
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/clock', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  planner:
+    build: .
+    env_file: .env
+    environment:
+      SIM_URL: http://simulator:8090
+      HISTORY_DIR: /history
+      PLANNER_DB: /data/planner.db
+      SERVICE_RUN_PLANNER: "1"
+      SERVICE_RESET_SCENARIO: ${SERVICE_RESET_SCENARIO-practice1.json}
+    volumes:
+      - ${SIM_DIR_HOST:-../factory-sim/factory-sim}/history:/history:ro
+      - planner-data:/data
+    ports:
+      - "127.0.0.1:8050:8050"
+    depends_on:
+      simulator:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  planner-data:

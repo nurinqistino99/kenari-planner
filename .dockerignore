@@ -1,0 +1,8 @@
+# never put secrets or local data into the image
+.env
+data/
+**/__pycache__/
+*.pyc
+.git/
+.gitignore
+*.png

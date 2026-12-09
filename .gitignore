@@ -1,0 +1,14 @@
+# secrets and local data: never commit
+.env
+data/
+*.db
+# Python and editors
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
