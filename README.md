@@ -12,7 +12,11 @@ the plan in plain words, flags the decisions a human must take, and submits the 
 - **Cheap:** about RM0.00063 of AI per message; RM1.39 a month at 100 messages a day.
 
 ## Demo video
-[**Watch the 2-minute demo (docs/demo/kenari_demo.mp4)**](docs/demo/kenari_demo.mp4) · captions are on screen,
+`
+
+https://github.com/user-attachments/assets/b5402d8e-1a73-4b48-99a6-78ece318d086
+
+` · captions are on screen,
 and also in [docs/demo/kenari_demo.srt](docs/demo/kenari_demo.srt).
 
 It shows sign-in, the overview, a supplier delay and a breakdown arriving as messages, the new plan version
